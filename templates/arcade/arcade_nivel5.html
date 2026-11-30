@@ -101,7 +101,8 @@
             <div class="niveles-grid">
                 <button type="button" class="btn-nivel nivel-5" id="btn-p2-n5">🟣 NIVEL 5: PUENTE Y CIUDAD</button>
                 <button type="button" class="btn-nivel nivel-6" id="btn-p2-n6">🔮 NIVEL 6</button>
-                <button type="button" class="btn-nivel nivel-6" id="btn-p2-n6-1">🔮 NIVEL 6.1</button>
+                <button type="button" class="btn-nivel nivel-6" id="btn-p2-n6-1">⚡ NIVEL 6.1</button>
+                <button type="button" class="btn-nivel nivel-6" id="btn-p2-n6-2">🔥 NIVEL 6.2</button>
                 <button type="button" class="btn-nivel nivel-7" id="btn-p2-n7">🔥 NIVEL 7</button>
             </div>
         `;
@@ -111,6 +112,7 @@
         document.getElementById('btn-p2-n5').onclick = () => arrancarNivelParte2(5, false);
         document.getElementById('btn-p2-n6').onclick = () => arrancarNivelParte2(6, false);
         document.getElementById('btn-p2-n6-1').onclick = () => arrancarNivelParte2(6.1, false);
+        document.getElementById('btn-p2-n6-2').onclick = () => arrancarNivelParte2(6.2, false);
         document.getElementById('btn-p2-n7').onclick = () => arrancarNivelParte2(7, false);
 
         const trofeosCorner = document.querySelector('.trofeos-corner');
@@ -520,7 +522,7 @@
     }
 
     // ============================================================
-    // 4. ARRANQUE DIRECTO PARA NIVEL 5, 6 Y 7 (SIN PANTALLA NEGRA)
+    // 4. ARRANQUE DIRECTO PARA NIVEL 5, 6 (6.1 / 6.2) Y 7 (SIN PANTALLA NEGRA)
     // ============================================================
     function arrancarNivelParte2(numNivel, extremo = false) {
         numNivel = Number(numNivel);
@@ -531,6 +533,7 @@
         if (typeof animacionIdNivel5 !== 'undefined') cancelAnimationFrame(animacionIdNivel5);
         if (typeof animacionIdNivel6 !== 'undefined') cancelAnimationFrame(animacionIdNivel6);
         if (typeof animacionIdNivel6_1 !== 'undefined') cancelAnimationFrame(animacionIdNivel6_1);
+        if (typeof animacionIdNivel6_2 !== 'undefined') cancelAnimationFrame(animacionIdNivel6_2);
         if (typeof animacionIdNivel7 !== 'undefined') cancelAnimationFrame(animacionIdNivel7);
         if (typeof intervaloContador !== 'undefined') clearInterval(intervaloContador);
         textoContador = '';
@@ -559,15 +562,23 @@
                 else if (typeof iniciarNivel61 === 'function') iniciarNivel61();
                 else if (typeof iniciarNivel6Parte1 === 'function') iniciarNivel6Parte1();
             }
+            else if (numNivel === 6.2) {
+                if (typeof iniciarNivel6_2 === 'function') iniciarNivel6_2();
+                else if (typeof iniciarNivel62 === 'function') iniciarNivel62();
+                else if (typeof iniciarNivel6Parte2 === 'function') iniciarNivel6Parte2();
+            }
             else if (numNivel === 7 && typeof iniciarNivel7 === 'function') iniciarNivel7();
         });
     }
-   const _volverAlMenuOriginal = volverAlMenu;
+
+    const _volverAlMenuOriginal = volverAlMenu;
     volverAlMenu = function() {
         if (typeof animacionIdNivel5 !== 'undefined') cancelAnimationFrame(animacionIdNivel5);
         if (typeof animacionIdNivel6 !== 'undefined') cancelAnimationFrame(animacionIdNivel6);
         if (typeof animacionIdNivel6_1 !== 'undefined') cancelAnimationFrame(animacionIdNivel6_1);
+        if (typeof animacionIdNivel6_2 !== 'undefined') cancelAnimationFrame(animacionIdNivel6_2);
         if (typeof detenerMusicaNivel6_1 === 'function') detenerMusicaNivel6_1();
+        if (typeof detenerMusicaNivel6_2 === 'function') detenerMusicaNivel6_2();
         if (typeof animacionIdNivel7 !== 'undefined') cancelAnimationFrame(animacionIdNivel7);
         estadoMarineP2.disparando = false;
         estadoMarineP2.escudoActivo = false;
@@ -3280,3 +3291,4 @@
         };
     });
 </script>
+```[cite: 9]

@@ -16,12 +16,12 @@
     let estadoNivel6 = null;
 
     // Control exclusivo del Nivel 6:
-    // [W] -> Teletransporta / invoca directo al Jefe Final
+    // [1] -> Teletransporta / invoca directo al Jefe Final
     // [B] -> Cura al jugador y escuadrón con botiquín
     window.addEventListener('keydown', e => {
         if (!juegoActivo || Number(nivelActual) !== 6 || !estadoNivel6) return;
 
-        if (e.code === 'KeyW' && !e.repeat) {
+        if (e.code === 'Digit1' && !e.repeat) {
             e.preventDefault();
             e.stopImmediatePropagation();
             invocarJefeFinalDirectoN6();
@@ -55,7 +55,7 @@
         if (!estadoNivel6.jefeFinalDreadnought) {
             estadoNivel6.jefeFinalInvocado = true;
             estadoNivel6.jefeFinalDreadnought = crearJefeFinalDreadnoughtN6(w, ahora);
-            estadoNivel6.mensajeAlerta = '⚡ [W] ACTIVADA — ¡COMBATE DIRECTO CONTRA EL DREADNOUGHT REDEMPTOR INFECTADO!';
+            estadoNivel6.mensajeAlerta = '⚡ [1] ACTIVADA — ¡COMBATE DIRECTO CONTRA EL DREADNOUGHT REDEMPTOR INFECTADO!';
             estadoNivel6.mensajeAlertaHasta = ahora + 3200;
             document.getElementById('titulo-nivel-activo').textContent =
                 'NIVEL 6 — COMBATE FINAL: DREADNOUGHT REDEMPTOR INFECTADO';
@@ -114,7 +114,7 @@
         const vivos = estadoNivel6.aliados.filter(a => a.vivo).length;
 
         if (hudDerecha && Number(nivelActual) === 6) {
-            hudDerecha.textContent = '[FLECHAS] MOVER | [ESPACIO] DISPARAR | [E] ESCUDO (∞) | [B] BOTIQUÍN | [W] JEFE FINAL';
+            hudDerecha.textContent = '[WASD / FLECHAS] MOVER | [ESPACIO] DISPARAR | [E] ESCUDO (∞) | [B] BOTIQUÍN | [1] JEFE FINAL';
             hudDerecha.style.color = '#cbd5e1';
         }
 
@@ -260,7 +260,7 @@
         };
 
         puedeMoverse = false;
-        document.getElementById('titulo-nivel-activo').textContent = 'NIVEL 6 — ENCUENTRO CON LA GUARDIA DE LA CIUDAD (PULSA [W] PARA JEFE FINAL)';
+        document.getElementById('titulo-nivel-activo').textContent = 'NIVEL 6 — ENCUENTRO CON LA GUARDIA DE LA CIUDAD (PULSA [1] PARA JEFE FINAL)';
         actualizarHudNivel6();
         bucleNivel6();
     }
@@ -381,7 +381,7 @@
         estadoNivel6.mensajeAlerta = `⚠️ HORDA ${n}/${estadoNivel6.totalOleadas}${textoExtra}`;
         estadoNivel6.mensajeAlertaHasta = ahora + 3200;
         document.getElementById('titulo-nivel-activo').textContent =
-            `NIVEL 6 — HORDA ${n}/${estadoNivel6.totalOleadas} (PULSA [W] PARA JEFE FINAL)`;
+            `NIVEL 6 — HORDA ${n}/${estadoNivel6.totalOleadas} (PULSA [1] PARA JEFE FINAL)`;
     }
 
     function generarEnemigosPendientesN6(w, h, ahora) {
@@ -1268,14 +1268,14 @@
             return;
         }
 
-        // Movimiento libre del Gran Regente (Flechas direccionales + A/S/D; W reservada para Jefe Final)
+        // Movimiento libre del Gran Regente (WASD + Flechas direccionales)
         if (puedeMoverse && jugador.vidas > 0 && estadoNivel6.fase === 'combate') {
             let mx = 0;
             let my = 0;
-            if (teclas.ArrowLeft || teclasExtraP2.KeyA) mx -= 1;
-            if (teclas.ArrowRight || teclasExtraP2.KeyD) mx += 1;
-            if (teclas.ArrowUp) my -= 1;
-            if (teclas.ArrowDown || teclasExtraP2.KeyS) my += 1;
+            if (teclas.ArrowLeft || (typeof teclasExtraP2 !== 'undefined' && teclasExtraP2.KeyA)) mx -= 1;
+            if (teclas.ArrowRight || (typeof teclasExtraP2 !== 'undefined' && teclasExtraP2.KeyD)) mx += 1;
+            if (teclas.ArrowUp || (typeof teclasExtraP2 !== 'undefined' && teclasExtraP2.KeyW)) my -= 1;
+            if (teclas.ArrowDown || (typeof teclasExtraP2 !== 'undefined' && teclasExtraP2.KeyS)) my += 1;
 
             if (mx !== 0 || my !== 0) {
                 const norm = Math.hypot(mx, my);
@@ -2328,8 +2328,8 @@
             : (estadoNivel6.jefeFinalInvocado
                 ? 'COMBATE FINAL — ¡DESTRUYE AL DREADNOUGHT INFECTADO!'
                 : (estadoNivel6.oleadaActual < estadoNivel6.totalOleadas
-                    ? `HORDA ${estadoNivel6.oleadaActual}/${estadoNivel6.totalOleadas} | PRÓXIMA: ${tiempoProx}s | [W] JEFE FINAL`
-                    : 'HORDA 15/15 — ¡ELIMINA A TODOS O PULSA [W]!'));
+                    ? `HORDA ${estadoNivel6.oleadaActual}/${estadoNivel6.totalOleadas} | PRÓXIMA: ${tiempoProx}s | [1] JEFE FINAL`
+                    : 'HORDA 15/15 — ¡ELIMINA A TODOS O PULSA [1]!'));
         ctx.fillText(infoOleada, anchoEd + 24, 63);
 
         if (ahora < estadoNivel6.mensajeAlertaHasta) {

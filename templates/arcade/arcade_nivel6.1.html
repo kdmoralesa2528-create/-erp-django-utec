@@ -24,7 +24,9 @@
         jugador: null,
         gabrielCalmado: null,
         gabrielRiendo: null,
-        gabrielOscuroFrames: []
+        gabrielOscuroFrames: [],
+        ojoIzquierdo: null,
+        ojoDerecho: null
     };
 
     function crearSpriteTransparenteN6_1(url, callback) {
@@ -43,7 +45,6 @@
             const h = off.height;
             const visitado = new Uint8Array(w * h);
 
-            // Elimina tanto la cuadrícula gris oscura como la gris clara de los bordes
             function esFondoCuadricula(idx) {
                 const r = d[idx];
                 const g = d[idx + 1];
@@ -53,7 +54,6 @@
                 const maxC = Math.max(r, g, b);
                 const minC = Math.min(r, g, b);
                 const diff = maxC - minC;
-                // Píxeles neutros (grises/blancos de cuadrícula) sin tinte morado ni negro puro de alas
                 const esGrisClaro = (diff <= 28 && minC >= 130);
                 const esGrisMedioOscuro = (diff <= 14 && maxC <= 135 && minC >= 28 && (b - r) <= 8);
                 return esGrisClaro || esGrisMedioOscuro;
@@ -118,6 +118,101 @@
         img.src = url;
     }
 
+    // Separa ambos ojos de Gemini_Generated_Image_r8witqr8witqr8wi.jpg en 2 sprites independientes sin fondo negro
+    function cargarOjosSeparadosN6_1(url) {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = function () {
+            const mitadW = Math.floor(img.width / 2);
+            const h = img.height;
+
+            const procesarMitad = (offsetX, anchoMitad) => {
+                const off = document.createElement('canvas');
+                off.width = anchoMitad;
+                off.height = h;
+                const octx = off.getContext('2d');
+                octx.drawImage(img, offsetX, 0, anchoMitad, h, 0, 0, anchoMitad, h);
+
+                const imgData = octx.getImageData(0, 0, anchoMitad, h);
+                const d = imgData.data;
+
+                // Encuentra la caja exacta de píxeles blancos/grises claros de este ojo
+                let minX = anchoMitad, minY = h, maxX = 0, maxY = 0;
+                for (let y = 0; y < h; y++) {
+                    for (let x = 0; x < anchoMitad; x++) {
+                        const idx = (y * anchoMitad + x) * 4;
+                        const brillo = (d[idx] + d[idx + 1] + d[idx + 2]) / 3;
+                        if (brillo > 75) {
+                            if (x < minX) minX = x;
+                            if (x > maxX) maxX = x;
+                            if (y < minY) minY = y;
+                            if (y > maxY) maxY = y;
+                        }
+                    }
+                }
+
+                // Añade margen para conservar las pestañas/contorno negro alrededor del ojo
+                const margen = 14;
+                minX = Math.max(0, minX - margen);
+                minY = Math.max(0, minY - margen);
+                maxX = Math.min(anchoMitad - 1, maxX + margen);
+                maxY = Math.min(h - 1, maxY + margen);
+
+                // Elimina únicamente el fondo negro conectado a los bordes de este recorte (conserva la pupila negra interna)
+                const visitado = new Uint8Array(anchoMitad * h);
+                const cola = [];
+                for (let x = minX; x <= maxX; x++) {
+                    cola.push(minY * anchoMitad + x, maxY * anchoMitad + x);
+                }
+                for (let y = minY; y <= maxY; y++) {
+                    cola.push(y * anchoMitad + minX, y * anchoMitad + maxX);
+                }
+
+                while (cola.length > 0) {
+                    const pos = cola.pop();
+                    if (visitado[pos]) continue;
+                    visitado[pos] = 1;
+
+                    const px = pos % anchoMitad;
+                    const py = (pos - px) / anchoMitad;
+                    if (px < minX || px > maxX || py < minY || py > maxY) continue;
+
+                    const idx = pos * 4;
+                    const brillo = (d[idx] + d[idx + 1] + d[idx + 2]) / 3;
+                    if (brillo < 55) {
+                        d[idx + 3] = 0;
+                        if (px > minX && !visitado[pos - 1]) cola.push(pos - 1);
+                        if (px < maxX && !visitado[pos + 1]) cola.push(pos + 1);
+                        if (py > minY && !visitado[pos - anchoMitad]) cola.push(pos - anchoMitad);
+                        if (py < maxY && !visitado[pos + anchoMitad]) cola.push(pos + anchoMitad);
+                    }
+                }
+
+                octx.putImageData(imgData, 0, 0);
+
+                if (maxX > minX && maxY > minY) {
+                    const recorte = document.createElement('canvas');
+                    recorte.width = maxX - minX + 1;
+                    recorte.height = maxY - minY + 1;
+                    recorte.getContext('2d').drawImage(
+                        off,
+                        minX, minY, recorte.width, recorte.height,
+                        0, 0, recorte.width, recorte.height
+                    );
+                    return recorte;
+                }
+                return off;
+            };
+
+            spritesNivel6_1.ojoIzquierdo = procesarMitad(0, mitadW);
+            spritesNivel6_1.ojoDerecho = procesarMitad(mitadW, img.width - mitadW);
+        };
+        img.onerror = function () {
+            console.warn('No se pudo cargar sprite de ojos en Nivel 6.1:', url);
+        };
+        img.src = url;
+    }
+
     function precargarSpritesNivel6_1() {
         if (!spritesNivel6_1.jugador) {
             crearSpriteTransparenteN6_1("{% static 'img/arcade/Gemini_Generated_Image_ul4nnul4nnul4nnu.jpg' %}", c => {
@@ -129,11 +224,14 @@
                 spritesNivel6_1.gabrielCalmado = c;
             });
         }
-        // Imagen nueva de Gabriel riéndose cuando te hace daño (guárdala como gabriel_riendo.jpg en static/img/arcade/)
+        // Sprite de Gabriel burlándose cuando el jugador recibe daño
         if (!spritesNivel6_1.gabrielRiendo) {
-            crearSpriteTransparenteN6_1("{% static 'img/arcade/gabriel_riendo.jpg' %}", c => {
+            crearSpriteTransparenteN6_1("{% static 'img/arcade/Gemini_Generated_Image_jivp4kjivp4kjivp.jpg' %}", c => {
                 spritesNivel6_1.gabrielRiendo = c;
             });
+        }
+        if (!spritesNivel6_1.ojoIzquierdo || !spritesNivel6_1.ojoDerecho) {
+            cargarOjosSeparadosN6_1("{% static 'img/arcade/Gemini_Generated_Image_r8witqr8witqr8wi.jpg' %}");
         }
         if (spritesNivel6_1.gabrielOscuroFrames.length === 0) {
             const urlsFramesGabriel = [
@@ -186,7 +284,7 @@
     }, true);
 
     // Controles exclusivos del Nivel 6.1:
-    // [W] -> Salta directo a la Oleada 13 (Encuentro con Gabriel)
+    // [1] -> Salta directo a la Oleada 13 (Encuentro con Gabriel)
     // [B] -> Usa botiquín (+1 corazón)
     window.addEventListener('keydown', e => {
         if (!juegoActivo || Number(nivelActual) !== 6.1 || !estadoNivel6_1) return;
@@ -195,7 +293,7 @@
             reproducirMusicaNivel6_1();
         }
 
-        if (e.code === 'KeyW' && !e.repeat) {
+        if (e.code === 'Digit1' && !e.repeat) {
             e.preventDefault();
             e.stopImmediatePropagation();
             invocarJefeGabrielDirectoN6_1();
@@ -253,7 +351,7 @@
         mantenerEscudoInfinitoN6_1();
 
         if (hudDerecha) {
-            hudDerecha.textContent = '[FLECHAS] MOVER | [ESPACIO] DISPARAR | [E] ESCUDO (∞) | [B] BOTIQUÍN | [W] JEFE';
+            hudDerecha.textContent = '[WASD / FLECHAS] MOVER | [ESPACIO] DISPARAR | [E] ESCUDO (∞) | [B] BOTIQUÍN | [1] JEFE';
             hudDerecha.style.color = '#cbd5e1';
         }
         if (hudEnergia) {
@@ -371,6 +469,7 @@
             jefeGabriel: null,
             estelaEmbestidasGabriel: [],
             lanzasVoladorasGabriel: [],
+            ojosRayosGabriel: [],
             edificiosLaterales: edificiosLaterales,
             cochesAvenida: cochesAvenida,
             mensajeAlerta: '',
@@ -386,7 +485,7 @@
     }
 
     // ============================================================
-    // 2. OLEADAS 1 A 12
+    // 2. OLEADAS 1 A 12 (OLEADAS 8 A 12 CON 80 ENEMIGOS)
     // ============================================================
     function iniciarSiguienteOleadaN6_1(ahora) {
         if (!estadoNivel6_1) return;
@@ -398,7 +497,7 @@
             return;
         }
 
-        const cantidadEnemigos = (n <= 5) ? 45 : 55;
+        const cantidadEnemigos = (n <= 5) ? 45 : (n <= 7 ? 55 : 80);
         estadoNivel6_1.pendientesNormales = cantidadEnemigos;
         estadoNivel6_1.proximaOleadaEn = ahora + 16000;
         estadoNivel6_1.ultimoGoteoSpawn = 0;
@@ -440,7 +539,7 @@
     }
 
     // ============================================================
-    // 3. ENCUENTRO Y COMBATE CON GABRIEL (OLEADA 13 — 50,000 HP)
+    // 3. ENCUENTRO Y COMBATE CON GABRIEL (OLEADA 13 — 35,000 HP)
     // ============================================================
     function iniciarEncuentroGabrielN6_1(ahora) {
         const w = canvas.width;
@@ -455,8 +554,8 @@
             ancho: 175,
             alto: 165,
             radio: 62,
-            vida: 50000,
-            vidaMax: 50000,
+            vida: 35000,
+            vidaMax: 35000,
             flashHasta: 0,
             riendoHasta: 0,
             formaOscura: false,
@@ -471,43 +570,69 @@
             embOrigenY: 185,
             embDestinoX: w / 2,
             embDestinoY: 185,
-            embGolpeo: false,
-            rayoAngulo: Math.PI / 2,
-            rayoFijado: false,
-            rayoGolpeo: false
+            embGolpeo: false
         };
 
         const tituloEl = document.getElementById('titulo-nivel-activo');
         if (tituloEl) tituloEl.textContent = 'NIVEL 6.1 — OLEADA 13: EL FALSO ÁNGEL';
     }
 
+    function invocarOjosLateralesGabrielN6_1(nRegCx, nRegCy, anchoEd, w, h, ahora) {
+        const minY = 120;
+        const maxY = Math.max(220, h - 130);
+        const yIzq = minY + Math.random() * (maxY - minY);
+        const yDer = minY + Math.random() * (maxY - minY);
+        const xIzq = anchoEd + 48;
+        const xDer = w - anchoEd - 48;
+
+        estadoNivel6_1.ojosRayosGabriel = [
+            {
+                lado: 'izquierdo',
+                x: xIzq,
+                y: yIzq,
+                creadoEn: ahora,
+                angulo: Math.atan2(nRegCy - yIzq, nRegCx - xIzq),
+                fijado: false,
+                golpeo: false
+            },
+            {
+                lado: 'derecho',
+                x: xDer,
+                y: yDer,
+                creadoEn: ahora,
+                angulo: Math.atan2(nRegCy - yDer, nRegCx - xDer),
+                fijado: false,
+                golpeo: false
+            }
+        ];
+    }
+
     function elegirSiguienteAtaqueGabrielN6_1(g, nRegCx, nRegCy, w, h, ahora) {
         const anchoEd = estadoNivel6_1.anchoEdificio;
-        const eleccion = Math.random();
+        const ojosActivos = estadoNivel6_1.ojosRayosGabriel.length > 0;
 
-        if (eleccion < 0.38) {
+        // Si los ojos laterales no están activos, puede invocarlos junto con otra habilidad
+        if (!ojosActivos && Math.random() < 0.5) {
+            invocarOjosLateralesGabrielN6_1(nRegCx, nRegCy, anchoEd, w, h, ahora);
+        }
+
+        // Gabriel siempre elige entre embestidas o las 20 lanzas (incluso mientras los ojos disparan)
+        if (Math.random() < 0.5) {
             g.embestidasRestantes = 5;
             prepararSiguienteEmbestidaGabrielN6_1(g, nRegCx, nRegCy, anchoEd, w, h, ahora);
-        } else if (eleccion < 0.72) {
-            g.estadoCombate = 'aviso_rayo';
-            g.inicioEstado = ahora;
-            g.alasExtendidas = true;
-            g.rayoFijado = false;
-            g.rayoAngulo = Math.atan2(nRegCy - (g.y - 36), nRegCx - g.x);
-            g.rayoGolpeo = false;
         } else {
             g.estadoCombate = 'invocando_lanzas';
             g.inicioEstado = ahora;
             g.alasExtendidas = true;
 
-            const totalLanzas = 9;
+            const totalLanzas = 20;
             for (let i = 0; i < totalLanzas; i++) {
                 const dirigida = i % 2 === 0;
                 const tx = dirigida
-                    ? Math.max(anchoEd + 35, Math.min(w - anchoEd - 35, nRegCx + (Math.random() - 0.5) * 160))
+                    ? Math.max(anchoEd + 35, Math.min(w - anchoEd - 35, nRegCx + (Math.random() - 0.5) * 165))
                     : anchoEd + 40 + Math.random() * Math.max(80, w - anchoEd * 2 - 80);
                 const ty = dirigida
-                    ? Math.max(95, Math.min(h - 70, nRegCy + (Math.random() - 0.5) * 160))
+                    ? Math.max(95, Math.min(h - 70, nRegCy + (Math.random() - 0.5) * 165))
                     : 105 + Math.random() * (h - 180);
 
                 const origenX = g.x + (Math.random() - 0.5) * 140;
@@ -522,7 +647,7 @@
                     destinoX: tx,
                     destinoY: ty,
                     angulo: ang,
-                    creadaEn: ahora + i * 85,
+                    creadaEn: ahora + i * 65,
                     volando: false,
                     impactada: false,
                     impactoEn: 0,
@@ -547,7 +672,7 @@
     }
 
     // ============================================================
-    // 4. DIBUJO DEL ESCENARIO, JUGADOR, LANZAS, PORTAL Y GABRIEL
+    // 4. DIBUJO DEL ESCENARIO, JUGADOR, OJOS, LANZAS, PORTAL Y GABRIEL
     // ============================================================
     function dibujarEscenarioNivel6_1(w, h, ahora) {
         const anchoEd = estadoNivel6_1.anchoEdificio;
@@ -691,7 +816,7 @@
             ctx.translate(sc.x, sc.y);
             ctx.rotate(sc.rot);
 
-            ctx.fillStyle = 'rgba(127, 29, 29, 0.65)';
+            ctx.fillStyle = 'rgba(127, 29, 129, 0.65)';
             ctx.beginPath();
             ctx.ellipse(0, 0, 18, 13, 0.3, 0, Math.PI * 2);
             ctx.fill();
@@ -820,7 +945,6 @@
         ctx.save();
         ctx.translate(x, y);
 
-        // Aura violeta exterior del portal
         const grad = ctx.createRadialGradient(0, 0, radioX * 0.15, 0, 0, radioY * 1.25);
         grad.addColorStop(0, 'rgba(3, 2, 8, 0.98)');
         grad.addColorStop(0.65, 'rgba(88, 28, 135, 0.85)');
@@ -832,7 +956,6 @@
         ctx.ellipse(0, 0, radioX * 1.25, radioY * 1.25, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        // Núcleo oscuro giratorio
         ctx.fillStyle = '#030208';
         ctx.strokeStyle = '#e9d5ff';
         ctx.lineWidth = 3;
@@ -841,7 +964,6 @@
         ctx.fill();
         ctx.stroke();
 
-        // Ojos blancos flotando dentro del abismo del portal
         for (let i = 0; i < 6; i++) {
             const ang = (ahora / 550) + i * (Math.PI / 3);
             const ox = Math.cos(ang) * (radioX * 0.52);
@@ -860,7 +982,6 @@
         const estaRiendo = ahora < g.riendoHasta || estadoNivel6_1.fase === 'gabriel_derrota_portal';
         const flotarY = Math.sin(ahora / 210) * 8;
 
-        // Dibuja estela oscura detrás de Gabriel cuando embiste rápido
         estadoNivel6_1.estelaEmbestidasGabriel = estadoNivel6_1.estelaEmbestidasGabriel.filter(est => {
             const edad = ahora - est.creadaEn;
             if (edad > 220) return false;
@@ -881,7 +1002,6 @@
         ctx.scale(escalaPortal, escalaPortal);
         ctx.imageSmoothingEnabled = false;
 
-        // Sombra en el suelo (sin cubo)
         ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
         ctx.beginPath();
         ctx.ellipse(0, g.alto * 0.52 - flotarY * 0.4, 52 - flotarY * 0.6, 16, 0, 0, Math.PI * 2);
@@ -906,7 +1026,6 @@
         if (spriteActual) {
             const altoDibujo = g.formaOscura ? g.alto * 1.18 : g.alto;
             const anchoDibujo = altoDibujo * (spriteActual.width / spriteActual.height);
-            // Vibración burlona leve cuando se ríe
             const shakeRisaX = estaRiendo ? Math.sin(ahora / 35) * 3 : 0;
             ctx.drawImage(spriteActual, -anchoDibujo / 2 + shakeRisaX, -altoDibujo / 2, anchoDibujo, altoDibujo);
 
@@ -934,11 +1053,43 @@
             ctx.fill();
         }
 
-        if (g.formaOscura && (g.estadoCombate === 'aviso_rayo' || g.estadoCombate === 'disparando_rayo')) {
+        ctx.restore();
+    }
+
+    function dibujarOjoLateralRayoN6_1(ojo, ahora) {
+        const flotarY = Math.sin(ahora / 140 + (ojo.lado === 'izquierdo' ? 0 : 2)) * 5;
+        const spr = ojo.lado === 'izquierdo' ? spritesNivel6_1.ojoIzquierdo : spritesNivel6_1.ojoDerecho;
+
+        ctx.save();
+        ctx.translate(ojo.x, ojo.y + flotarY);
+
+        // Aura blanca/violeta detrás del ojo para que resalte claramente sobre el asfalto oscuro
+        const aura = ctx.createRadialGradient(0, 0, 10, 0, 0, 56);
+        aura.addColorStop(0, 'rgba(255, 255, 255, 0.55)');
+        aura.addColorStop(0.5, 'rgba(192, 132, 252, 0.45)');
+        aura.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = aura;
+        ctx.beginPath();
+        ctx.arc(0, 0, 56, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (spr && spr.width > 0 && spr.height > 0) {
+            ctx.imageSmoothingEnabled = false;
+            const altoOjo = 62;
+            const anchoOjo = altoOjo * (spr.width / spr.height);
+            ctx.drawImage(spr, -anchoOjo / 2, -altoOjo / 2, anchoOjo, altoOjo);
+        } else {
             ctx.fillStyle = '#ffffff';
+            ctx.strokeStyle = '#09090b';
+            ctx.lineWidth = 3;
             ctx.beginPath();
-            ctx.arc(-6, -42, 4.5, 0, Math.PI * 2);
-            ctx.arc(6, -42, 4.5, 0, Math.PI * 2);
+            ctx.ellipse(0, 0, 28, 17, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#09090b';
+            ctx.beginPath();
+            ctx.arc(0, 0, 9, 0, Math.PI * 2);
             ctx.fill();
         }
 
@@ -973,7 +1124,7 @@
         ctx.font = 'bold 12px "Courier New", monospace';
         ctx.fillStyle = '#f8fafc';
         ctx.textAlign = 'center';
-        ctx.fillText(`GABRIEL — ${Math.max(0, Math.ceil(g.vida)).toLocaleString()} / 50,000 HP`, w / 2, barY - 6);
+        ctx.fillText(`GABRIEL — ${Math.max(0, Math.ceil(g.vida)).toLocaleString()} / 35,000 HP`, w / 2, barY - 6);
         ctx.restore();
     }
 
@@ -1068,13 +1219,14 @@
     // 5. BUCLE PRINCIPAL DEL NIVEL 6.1
     // ============================================================
     function bucleNivel6_1() {
-        if (jugador.vidas > 0 && audioNivel6_1 && audioNivel6_1.paused && !audioNivel6_1.ended) {
-    audioNivel6_1.play().catch(() => {});
-}
         if (!juegoActivo || Number(nivelActual) !== 6.1 || !estadoNivel6_1) return;
 
         mantenerEscudoInfinitoN6_1();
         actualizarHudNivel6_1();
+
+        if (jugador.vidas > 0 && audioNivel6_1 && audioNivel6_1.paused && !audioNivel6_1.ended) {
+            audioNivel6_1.play().catch(() => {});
+        }
 
         const ahora = Date.now();
         const w = canvas.width;
@@ -1111,7 +1263,7 @@
             let my = 0;
             if (teclas.ArrowLeft || (typeof teclasExtraP2 !== 'undefined' && teclasExtraP2.KeyA)) mx -= 1;
             if (teclas.ArrowRight || (typeof teclasExtraP2 !== 'undefined' && teclasExtraP2.KeyD)) mx += 1;
-            if (teclas.ArrowUp) my -= 1;
+            if (teclas.ArrowUp || (typeof teclasExtraP2 !== 'undefined' && teclasExtraP2.KeyW)) my -= 1;
             if (teclas.ArrowDown || (typeof teclasExtraP2 !== 'undefined' && teclasExtraP2.KeyS)) my += 1;
 
             if (mx !== 0 || my !== 0) {
@@ -1378,7 +1530,7 @@
                     g.proximoAtaqueEn = ahora + 850;
                     puedeMoverse = true;
                     const tituloEl = document.getElementById('titulo-nivel-activo');
-                    if (tituloEl) tituloEl.textContent = 'NIVEL 6.1 — COMBATE FINAL: GABRIEL (50,000 HP)';
+                    if (tituloEl) tituloEl.textContent = 'NIVEL 6.1 — COMBATE FINAL: GABRIEL (35,000 HP)';
                 }
             } else if (estadoNivel6_1.fase === 'combate_gabriel') {
                 estadoNivel6_1.oscuridadEscenario = 0.68;
@@ -1432,94 +1584,8 @@
                                 g.proximoAtaqueEn = ahora + 950;
                             }
                         }
-                    } else if (g.estadoCombate === 'aviso_rayo') {
-                        const transcurridoRayo = ahora - g.inicioEstado;
-                        const ojoX = g.x;
-                        const ojoY = g.y - 38;
-
-                        if (transcurridoRayo < 750) {
-                            g.rayoAngulo = Math.atan2(nRegCy - ojoY, nRegCx - ojoX);
-                            g.rayoFijado = false;
-                        } else {
-                            g.rayoFijado = true;
-                        }
-
-                        const finX = ojoX + Math.cos(g.rayoAngulo) * 1400;
-                        const finY = ojoY + Math.sin(g.rayoAngulo) * 1400;
-
-                        ctx.save();
-                        if (g.rayoFijado) {
-                            ctx.strokeStyle = '#ef4444';
-                            ctx.lineWidth = 8;
-                            ctx.beginPath();
-                            ctx.moveTo(ojoX, ojoY);
-                            ctx.lineTo(finX, finY);
-                            ctx.stroke();
-
-                            ctx.strokeStyle = '#ffffff';
-                            ctx.lineWidth = 2.5;
-                            ctx.beginPath();
-                            ctx.moveTo(ojoX, ojoY);
-                            ctx.lineTo(finX, finY);
-                            ctx.stroke();
-                        } else {
-                            ctx.strokeStyle = 'rgba(250, 204, 21, 0.75)';
-                            ctx.lineWidth = 3.5;
-                            ctx.setLineDash([12, 8]);
-                            ctx.beginPath();
-                            ctx.moveTo(ojoX, ojoY);
-                            ctx.lineTo(finX, finY);
-                            ctx.stroke();
-                        }
-                        ctx.restore();
-
-                        if (transcurridoRayo >= 1200) {
-                            g.estadoCombate = 'disparando_rayo';
-                            g.inicioEstado = ahora;
-                        }
-                    } else if (g.estadoCombate === 'disparando_rayo') {
-                        const prog = Math.min(1, (ahora - g.inicioEstado) / 420);
-                        const ojoX = g.x;
-                        const ojoY = g.y - 38;
-                        const finX = ojoX + Math.cos(g.rayoAngulo) * 1400;
-                        const finY = ojoY + Math.sin(g.rayoAngulo) * 1400;
-
-                        ctx.save();
-                        ctx.strokeStyle = '#ffffff';
-                        ctx.lineWidth = 44;
-                        ctx.lineCap = 'round';
-                        ctx.beginPath();
-                        ctx.moveTo(ojoX, ojoY);
-                        ctx.lineTo(finX, finY);
-                        ctx.stroke();
-
-                        ctx.strokeStyle = '#030305';
-                        ctx.lineWidth = 32;
-                        ctx.beginPath();
-                        ctx.moveTo(ojoX, ojoY);
-                        ctx.lineTo(finX, finY);
-                        ctx.stroke();
-                        ctx.restore();
-
-                        if (!g.rayoGolpeo) {
-                            const distRayo = distanciaPuntoASegmentoN6_1(nRegCx, nRegCy, ojoX, ojoY, finX, finY);
-                            if (distRayo <= 22 + jugador.tam * 0.35) {
-                                g.rayoGolpeo = true;
-                                if (typeof estadoMarineP2 !== 'undefined' && estadoMarineP2.escudoActivo) {
-                                    mantenerEscudoInfinitoN6_1();
-                                } else {
-                                    recibirDanioJugadorNivel6_1(3);
-                                }
-                            }
-                        }
-
-                        if (prog >= 1) {
-                            g.estadoCombate = 'flotando';
-                            g.alasExtendidas = false;
-                            g.proximoAtaqueEn = ahora + 1100;
-                        }
                     } else if (g.estadoCombate === 'invocando_lanzas') {
-                        if (ahora - g.inicioEstado >= 1300) {
+                        if (ahora - g.inicioEstado >= 1500) {
                             g.estadoCombate = 'flotando';
                             g.alasExtendidas = false;
                             g.proximoAtaqueEn = ahora + 1100;
@@ -1530,11 +1596,9 @@
                 dibujarGabrielN6_1(g, ahora);
                 dibujarBarraVidaGabrielN6_1(g, w, anchoEd);
             } else if (estadoNivel6_1.fase === 'gabriel_derrota_portal') {
-                // Secuencia donde Gabriel abre un portal, se despide y se va sin explotar
                 const tSecuencia = ahora - estadoNivel6_1.inicioPaso;
                 const aperturaPortal = Math.min(1, tSecuencia / 900);
 
-                // Empieza a entrar al portal a partir de los 3.2 segundos
                 let escalaGabriel = 1;
                 let opacidadGabriel = 1;
                 if (tSecuencia > 3200) {
@@ -1543,7 +1607,6 @@
                     opacidadGabriel = Math.max(0, 1 - tEntrada);
                 }
 
-                // Cierre del portal después de que Gabriel cruza
                 let cierrePortal = aperturaPortal;
                 if (tSecuencia > 4500) {
                     cierrePortal = Math.max(0, 1 - (tSecuencia - 4500) / 700);
@@ -1566,6 +1629,7 @@
                     estadoNivel6_1.fase = 'victoria';
                     estadoNivel6_1.oscuridadEscenario = 0;
                     estadoNivel6_1.lanzasVoladorasGabriel = [];
+                    estadoNivel6_1.ojosRayosGabriel = [];
                     puedeMoverse = false;
                     textoContador = '¡NIVEL 6.1 COMPLETADO!';
                     const tituloEl = document.getElementById('titulo-nivel-activo');
@@ -1573,6 +1637,83 @@
                 }
             }
         }
+
+        // Actualización y dibujo de los 2 ojos laterales independientes que disparan rayos negros
+        estadoNivel6_1.ojosRayosGabriel = estadoNivel6_1.ojosRayosGabriel.filter(ojo => {
+            const edad = ahora - ojo.creadoEn;
+            if (edad >= 1650) return false;
+
+            const finX = ojo.x + Math.cos(ojo.angulo) * 1600;
+            const finY = ojo.y + Math.sin(ojo.angulo) * 1600;
+
+            if (edad < 1200) {
+                if (edad < 750) {
+                    ojo.angulo = Math.atan2(nRegCy - ojo.y, nRegCx - ojo.x);
+                    ojo.fijado = false;
+                } else {
+                    ojo.fijado = true;
+                }
+
+                ctx.save();
+                if (ojo.fijado) {
+                    ctx.strokeStyle = '#ef4444';
+                    ctx.lineWidth = 8;
+                    ctx.beginPath();
+                    ctx.moveTo(ojo.x, ojo.y);
+                    ctx.lineTo(finX, finY);
+                    ctx.stroke();
+
+                    ctx.strokeStyle = '#ffffff';
+                    ctx.lineWidth = 2.5;
+                    ctx.beginPath();
+                    ctx.moveTo(ojo.x, ojo.y);
+                    ctx.lineTo(finX, finY);
+                    ctx.stroke();
+                } else {
+                    ctx.strokeStyle = 'rgba(250, 204, 21, 0.78)';
+                    ctx.lineWidth = 3.5;
+                    ctx.setLineDash([12, 8]);
+                    ctx.beginPath();
+                    ctx.moveTo(ojo.x, ojo.y);
+                    ctx.lineTo(finX, finY);
+                    ctx.stroke();
+                }
+                ctx.restore();
+            } else {
+                // Disparo del rayo negro con borde blanco brillante
+                ctx.save();
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 42;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.moveTo(ojo.x, ojo.y);
+                ctx.lineTo(finX, finY);
+                ctx.stroke();
+
+                ctx.strokeStyle = '#030305';
+                ctx.lineWidth = 30;
+                ctx.beginPath();
+                ctx.moveTo(ojo.x, ojo.y);
+                ctx.lineTo(finX, finY);
+                ctx.stroke();
+                ctx.restore();
+
+                if (!ojo.golpeo && puedeMoverse && jugador.vidas > 0) {
+                    const distRayo = distanciaPuntoASegmentoN6_1(nRegCx, nRegCy, ojo.x, ojo.y, finX, finY);
+                    if (distRayo <= 21 + jugador.tam * 0.35) {
+                        ojo.golpeo = true;
+                        if (typeof estadoMarineP2 !== 'undefined' && estadoMarineP2.escudoActivo) {
+                            mantenerEscudoInfinitoN6_1();
+                        } else {
+                            recibirDanioJugadorNivel6_1(3);
+                        }
+                    }
+                }
+            }
+
+            dibujarOjoLateralRayoN6_1(ojo, ahora);
+            return true;
+        });
 
         estadoNivel6_1.lanzasVoladorasGabriel = estadoNivel6_1.lanzasVoladorasGabriel.filter(lz => {
             if (ahora < lz.creadaEn) return true;
@@ -1650,7 +1791,7 @@
         } else if (estadoNivel6_1.oleadaActual >= 13) {
             infoOleada = 'OLEADA 13/13 — COMBATE FINAL CONTRA GABRIEL';
         } else if (estadoNivel6_1.oleadaActual < 12) {
-            infoOleada = `OLEADA ${estadoNivel6_1.oleadaActual}/13 | PRÓXIMA: ${tiempoProx}s | [W] JEFE`;
+            infoOleada = `OLEADA ${estadoNivel6_1.oleadaActual}/13 | PRÓXIMA: ${tiempoProx}s | [1] JEFE`;
         } else {
             infoOleada = 'OLEADA 12/13 — ¡ELIMINA A TODOS PARA EL JEFE!';
         }
@@ -1697,13 +1838,13 @@
                 g.vida -= (bala.danioJefe || 20);
                 g.flashHasta = ahora + 55;
                 if (g.vida <= 0) {
-                    // En lugar de explotar, inicia la secuencia de portal y despedida
                     g.vida = 0;
                     g.estadoCombate = 'flotando';
                     g.riendoHasta = ahora + 5500;
                     estadoNivel6_1.fase = 'gabriel_derrota_portal';
                     estadoNivel6_1.inicioPaso = ahora;
                     estadoNivel6_1.lanzasVoladorasGabriel = [];
+                    estadoNivel6_1.ojosRayosGabriel = [];
                     puedeMoverse = false;
                 }
                 return true;
@@ -1731,9 +1872,9 @@
             return;
         }
 
-        // Gabriel se ríe de ti cuando logra hacerte daño
+        // Cada vez que el jugador recibe daño, Gabriel se burla durante 2 segundos (2000 ms)
         if (estadoNivel6_1.jefeGabriel && estadoNivel6_1.jefeGabriel.formaOscura) {
-            estadoNivel6_1.jefeGabriel.riendoHasta = ahora + 1300;
+            estadoNivel6_1.jefeGabriel.riendoHasta = ahora + 2000;
         }
 
         jugador.vidas = Math.max(0, jugador.vidas - cantidad);

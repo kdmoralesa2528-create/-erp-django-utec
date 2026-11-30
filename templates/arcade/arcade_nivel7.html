@@ -469,7 +469,7 @@
 
         const hudDerecha = document.querySelector('.hud-juego span:last-child');
         if (hudDerecha) {
-            hudDerecha.textContent = '[← → ↑ ↓ / WASD] MOVER | [ESPACIO] DISPARAR | [E] ESCUDO (∞)';
+            hudDerecha.textContent = '[WASD / FLECHAS] MOVER | [ESPACIO] DISPARAR | [E] ESCUDO (∞)';
         }
 
         playerN7 = {
@@ -2024,10 +2024,10 @@
         const margen = 48;
         if (puedeMoverse && jugador.vidas > 0) {
             let mx = 0, my = 0;
-            if (teclas.ArrowLeft || teclasExtraP2.KeyA) mx -= 1;
-            if (teclas.ArrowRight || teclasExtraP2.KeyD) mx += 1;
-            if (teclas.ArrowUp || teclasExtraP2.KeyW) my -= 1;
-            if (teclas.ArrowDown || teclasExtraP2.KeyS) my += 1;
+            if (teclas.ArrowLeft || (typeof teclasExtraP2 !== 'undefined' && teclasExtraP2.KeyA)) mx -= 1;
+            if (teclas.ArrowRight || (typeof teclasExtraP2 !== 'undefined' && teclasExtraP2.KeyD)) mx += 1;
+            if (teclas.ArrowUp || (typeof teclasExtraP2 !== 'undefined' && teclasExtraP2.KeyW)) my -= 1;
+            if (teclas.ArrowDown || (typeof teclasExtraP2 !== 'undefined' && teclasExtraP2.KeyS)) my += 1;
 
             if (mx !== 0 || my !== 0) {
                 const norm = Math.hypot(mx, my);

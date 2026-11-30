@@ -52,6 +52,16 @@
     let ultimoDisparoJugadorN4 = 0;
     let ultimoSpawnCorazonN4 = 0;
     let espacioPresionadoN4 = false;
+    let teclasMovimientoN4 = {
+        ArrowUp: false,
+        ArrowDown: false,
+        ArrowLeft: false,
+        ArrowRight: false,
+        KeyW: false,
+        KeyS: false,
+        KeyA: false,
+        KeyD: false
+    };
 
     // Nuevas habilidades de Fase 2
     let estrellaGiratoriaN4 = {
@@ -439,6 +449,7 @@
         detenerMusicaFase2N4();
         juegoPausadoN4 = false;
         espacioPresionadoN4 = false;
+        Object.keys(teclasMovimientoN4).forEach(k => teclasMovimientoN4[k] = false);
 
         const pantalla = document.getElementById('pantalla-juego');
         if (pantalla) pantalla.classList.remove('fullscreen-nivel4');
@@ -463,9 +474,13 @@
         }
     });
 
-    // Listeners blindados en fase de captura para disparo continuo y botón secreto [W]
+    // Listeners blindados en fase de captura para movimiento WASD + Flechas, disparo continuo y botón secreto [K]
     window.addEventListener('keydown', e => {
         if (!juegoActivo || nivelActual !== 4) return;
+
+        if (e.code in teclasMovimientoN4) {
+            teclasMovimientoN4[e.code] = true;
+        }
 
         if (e.code === 'KeyP') {
             e.preventDefault();
@@ -475,8 +490,8 @@
 
         if (juegoPausadoN4) return;
 
-        // BOTÓN SECRETO [W]: Derrota automática al jefe actual
-        if (e.code === 'KeyW') {
+        // BOTÓN SECRETO [K]: Derrota automática al jefe actual (libera [W] para moverse)
+        if (e.code === 'KeyK') {
             e.preventDefault();
             if (e.repeat || cinematicaFase2N4.activa || cinematicaFinalN4.activa) return;
             choquePoderN4.activo = false;
@@ -518,6 +533,10 @@
     }, true);
 
     window.addEventListener('keyup', e => {
+        if (e.code in teclasMovimientoN4) {
+            teclasMovimientoN4[e.code] = false;
+        }
+
         if (e.code === 'Space' || e.key === ' ' || e.keyCode === 32) {
             espacioPresionadoN4 = false;
             if (typeof teclas === 'object' && teclas !== null) {
@@ -529,6 +548,7 @@
 
     window.addEventListener('blur', () => {
         espacioPresionadoN4 = false;
+        Object.keys(teclasMovimientoN4).forEach(k => teclasMovimientoN4[k] = false);
     });
 
     function dispararRayoNivel4() {
@@ -896,6 +916,7 @@
         detenerMusicaFase2N4();
         juegoPausadoN4 = false;
         espacioPresionadoN4 = false;
+        Object.keys(teclasMovimientoN4).forEach(k => teclasMovimientoN4[k] = false);
 
         activarPantallaCompletaNivel4();
         inicializarCosmoNivel4();
@@ -941,6 +962,11 @@
         jugador.vidas = 6;
         jugador.invulnerableHasta = 0;
         actualizarCorazonesUI();
+
+        const hudDerecha = document.querySelector('.hud-juego span:last-child');
+        if (hudDerecha) {
+            hudDerecha.textContent = '[WASD / FLECHAS] MOVER | [ESPACIO] DISPARAR | [P] PAUSA';
+        }
 
         const hudEnergia = document.getElementById('cargas-energia');
         if (hudEnergia) {
@@ -3118,7 +3144,12 @@
         const y = jugador.y;
         const t = jugador.tam;
         const cx = x + t / 2;
-        const enMovimiento = teclas.ArrowUp || teclas.ArrowDown || teclas.ArrowLeft || teclas.ArrowRight;
+        const enMovimiento =
+            teclasMovimientoN4.ArrowUp || teclasMovimientoN4.ArrowDown ||
+            teclasMovimientoN4.ArrowLeft || teclasMovimientoN4.ArrowRight ||
+            teclasMovimientoN4.KeyW || teclasMovimientoN4.KeyS ||
+            teclasMovimientoN4.KeyA || teclasMovimientoN4.KeyD ||
+            (typeof teclas !== 'undefined' && (teclas.ArrowUp || teclas.ArrowDown || teclas.ArrowLeft || teclas.ArrowRight));
 
         ctx.save();
 
@@ -3662,10 +3693,15 @@
 
         if (!juegoPausadoN4) {
             if (puedeMoverse && !choquePoderN4.activo && !cinematicaFase2N4.activa && !cinematicaFinalN4.activa) {
-                if (teclas.ArrowUp) jugador.y -= jugador.vel;
-                if (teclas.ArrowDown) jugador.y += jugador.vel;
-                if (teclas.ArrowLeft) jugador.x -= jugador.vel;
-                if (teclas.ArrowRight) jugador.x += jugador.vel;
+                const arriba = teclasMovimientoN4.ArrowUp || teclasMovimientoN4.KeyW || (typeof teclas !== 'undefined' && teclas.ArrowUp);
+                const abajo = teclasMovimientoN4.ArrowDown || teclasMovimientoN4.KeyS || (typeof teclas !== 'undefined' && teclas.ArrowDown);
+                const izquierda = teclasMovimientoN4.ArrowLeft || teclasMovimientoN4.KeyA || (typeof teclas !== 'undefined' && teclas.ArrowLeft);
+                const derecha = teclasMovimientoN4.ArrowRight || teclasMovimientoN4.KeyD || (typeof teclas !== 'undefined' && teclas.ArrowRight);
+
+                if (arriba) jugador.y -= jugador.vel;
+                if (abajo) jugador.y += jugador.vel;
+                if (izquierda) jugador.x -= jugador.vel;
+                if (derecha) jugador.x += jugador.vel;
 
                 jugador.x = Math.max(12, Math.min(canvas.width - 12 - jugador.tam, jugador.x));
                 jugador.y = Math.max(12, Math.min(canvas.height - 60 - jugador.tam, jugador.y));
