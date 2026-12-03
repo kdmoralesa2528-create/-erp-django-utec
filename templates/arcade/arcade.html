@@ -248,6 +248,12 @@
                         <button type="button" class="btn-subnivel" onclick="abrirNivel(6.2, false)">
                             🔥 NIVEL 6.2
                         </button>
+                        <button type="button" class="btn-subnivel" onclick="abrirNivel(6.3, false)">
+                            💀 NIVEL 6.3
+                        </button>
+                        <button type="button" class="btn-subnivel" onclick="abrirNivel(6.4, false)">
+                            👑 NIVEL 6.4
+                        </button>
                     </div>
 
                     <button type="button" class="btn-nivel nivel-6" onclick="abrirNivel(6, false)">
@@ -1055,6 +1061,10 @@
             iniciarNivel6_1();
         } else if (nivel === 6.2 && typeof iniciarNivel6_2 === 'function') {
             iniciarNivel6_2();
+        } else if (nivel === 6.3 && typeof iniciarNivel6_3 === 'function') {
+            iniciarNivel6_3();
+        } else if (nivel === 6.4 && typeof iniciarNivel6_4 === 'function') {
+            iniciarNivel6_4();
         } else if (nivel === 7 && typeof iniciarNivel7 === 'function') {
             iniciarNivel7();
         } else {
@@ -1081,10 +1091,14 @@
         if (typeof animacionIdNivel6 !== 'undefined') cancelAnimationFrame(animacionIdNivel6);
         if (typeof animacionIdNivel6_1 !== 'undefined') cancelAnimationFrame(animacionIdNivel6_1);
         if (typeof animacionIdNivel6_2 !== 'undefined') cancelAnimationFrame(animacionIdNivel6_2);
+        if (typeof animacionIdNivel6_3 !== 'undefined') cancelAnimationFrame(animacionIdNivel6_3);
+        if (typeof animacionIdNivel6_4 !== 'undefined') cancelAnimationFrame(animacionIdNivel6_4);
         if (typeof animacionIdNivel7 !== 'undefined') cancelAnimationFrame(animacionIdNivel7);
 
         if (typeof detenerMusicaNivel6_1 === 'function') detenerMusicaNivel6_1();
         if (typeof detenerMusicaNivel6_2 === 'function') detenerMusicaNivel6_2();
+        if (typeof detenerMusicaNivel6_3 === 'function') detenerMusicaNivel6_3();
+        if (typeof detenerMusicaNivel6_4 === 'function') detenerMusicaNivel6_4();
         if (typeof detenerMusicaNivel7 === 'function') detenerMusicaNivel7();
         if (typeof restaurarPantallaParte2 === 'function') restaurarPantallaParte2();
 
@@ -1102,6 +1116,8 @@
 {% include 'arcade/arcade_nivel6.html' %}
 {% include 'arcade/arcade_nivel6.1.html' %}
 {% include 'arcade/arcade_nivel6.2.html' %}
+{% include 'arcade/arcade_nivel6.3.html' %}
+{% include 'arcade/arcade_nivel6.4.html' %}
 {% include 'arcade/arcade_nivel7.html' %}
 <script>
     // 1. Limpia cualquier duplicado de "ARCADE — PARTE 2" inyectado por archivos incluidos
@@ -1117,10 +1133,10 @@
         });
     });
 
-    // 2. Garantiza que abrirNivel(6.1) y abrirNivel(6.2) siempre ejecuten su función aunque otro script haya sobrescrito abrirNivel
+    // 2. Garantiza que abrirNivel(6.1, 6.2, 6.3, 6.4) siempre ejecuten su función aunque otro script haya sobrescrito abrirNivel
     const _abrirNivelOriginal = window.abrirNivel;
     window.abrirNivel = function (nivel, extremo = false) {
-        if (nivel === 6.1 || nivel === 6.2) {
+        if (nivel === 6.1 || nivel === 6.2 || nivel === 6.3 || nivel === 6.4) {
             nivelActual = nivel;
             modoExtremo = false;
             document.getElementById('menu-niveles').style.display = 'none';
@@ -1128,18 +1144,18 @@
             document.getElementById('titulo-nivel-activo').textContent = `NIVEL ${nivel} — PREPÁRATE...`;
             juegoActivo = true;
             if (typeof animacionId !== 'undefined') cancelAnimationFrame(animacionId);
-            if (nivel === 6.1) {
-                if (typeof iniciarNivel6_1 === 'function') {
-                    iniciarNivel6_1();
-                } else {
-                    alert('Error: No se cargó iniciarNivel6_1() desde arcade_nivel6.1.html');
-                }
-            } else if (nivel === 6.2) {
-                if (typeof iniciarNivel6_2 === 'function') {
-                    iniciarNivel6_2();
-                } else {
-                    alert('Error: No se cargó iniciarNivel6_2() desde arcade_nivel6.2.html');
-                }
+
+            const mapaFunciones = {
+                6.1: typeof iniciarNivel6_1 === 'function' ? iniciarNivel6_1 : null,
+                6.2: typeof iniciarNivel6_2 === 'function' ? iniciarNivel6_2 : null,
+                6.3: typeof iniciarNivel6_3 === 'function' ? iniciarNivel6_3 : null,
+                6.4: typeof iniciarNivel6_4 === 'function' ? iniciarNivel6_4 : null,
+            };
+
+            if (mapaFunciones[nivel]) {
+                mapaFunciones[nivel]();
+            } else {
+                alert(`Error: No se cargó iniciarNivel${String(nivel).replace('.', '_')}() desde arcade_nivel${nivel}.html`);
             }
             return;
         }

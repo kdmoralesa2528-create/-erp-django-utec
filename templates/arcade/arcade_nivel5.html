@@ -92,7 +92,7 @@
             }
         });
 
-        // Crear el único bloque oficial de Parte 2
+        // Crear el único bloque oficial de Parte 2 (incluye 6.3 y 6.4)
         const bloqueP2 = document.createElement('div');
         bloqueP2.id = 'contenedor-parte2';
         bloqueP2.innerHTML = `
@@ -103,6 +103,8 @@
                 <button type="button" class="btn-nivel nivel-6" id="btn-p2-n6">🔮 NIVEL 6</button>
                 <button type="button" class="btn-nivel nivel-6" id="btn-p2-n6-1">⚡ NIVEL 6.1</button>
                 <button type="button" class="btn-nivel nivel-6" id="btn-p2-n6-2">🔥 NIVEL 6.2</button>
+                <button type="button" class="btn-nivel nivel-6" id="btn-p2-n6-3">💀 NIVEL 6.3</button>
+                <button type="button" class="btn-nivel nivel-6" id="btn-p2-n6-4">👑 NIVEL 6.4</button>
                 <button type="button" class="btn-nivel nivel-7" id="btn-p2-n7">🔥 NIVEL 7</button>
             </div>
         `;
@@ -113,6 +115,8 @@
         document.getElementById('btn-p2-n6').onclick = () => arrancarNivelParte2(6, false);
         document.getElementById('btn-p2-n6-1').onclick = () => arrancarNivelParte2(6.1, false);
         document.getElementById('btn-p2-n6-2').onclick = () => arrancarNivelParte2(6.2, false);
+        document.getElementById('btn-p2-n6-3').onclick = () => arrancarNivelParte2(6.3, false);
+        document.getElementById('btn-p2-n6-4').onclick = () => arrancarNivelParte2(6.4, false);
         document.getElementById('btn-p2-n7').onclick = () => arrancarNivelParte2(7, false);
 
         const trofeosCorner = document.querySelector('.trofeos-corner');
@@ -522,7 +526,7 @@
     }
 
     // ============================================================
-    // 4. ARRANQUE DIRECTO PARA NIVEL 5, 6 (6.1 / 6.2) Y 7 (SIN PANTALLA NEGRA)
+    // 4. ARRANQUE DIRECTO PARA NIVEL 5, 6 (6.1 / 6.2 / 6.3 / 6.4) Y 7
     // ============================================================
     function arrancarNivelParte2(numNivel, extremo = false) {
         numNivel = Number(numNivel);
@@ -534,6 +538,8 @@
         if (typeof animacionIdNivel6 !== 'undefined') cancelAnimationFrame(animacionIdNivel6);
         if (typeof animacionIdNivel6_1 !== 'undefined') cancelAnimationFrame(animacionIdNivel6_1);
         if (typeof animacionIdNivel6_2 !== 'undefined') cancelAnimationFrame(animacionIdNivel6_2);
+        if (typeof animacionIdNivel6_3 !== 'undefined') cancelAnimationFrame(animacionIdNivel6_3);
+        if (typeof animacionIdNivel6_4 !== 'undefined') cancelAnimationFrame(animacionIdNivel6_4);
         if (typeof animacionIdNivel7 !== 'undefined') cancelAnimationFrame(animacionIdNivel7);
         if (typeof intervaloContador !== 'undefined') clearInterval(intervaloContador);
         textoContador = '';
@@ -567,6 +573,16 @@
                 else if (typeof iniciarNivel62 === 'function') iniciarNivel62();
                 else if (typeof iniciarNivel6Parte2 === 'function') iniciarNivel6Parte2();
             }
+            else if (numNivel === 6.3) {
+                if (typeof iniciarNivel6_3 === 'function') iniciarNivel6_3();
+                else if (typeof iniciarNivel63 === 'function') iniciarNivel63();
+                else if (typeof iniciarNivel6Parte3 === 'function') iniciarNivel6Parte3();
+            }
+            else if (numNivel === 6.4) {
+                if (typeof iniciarNivel6_4 === 'function') iniciarNivel6_4();
+                else if (typeof iniciarNivel64 === 'function') iniciarNivel64();
+                else if (typeof iniciarNivel6Parte4 === 'function') iniciarNivel6Parte4();
+            }
             else if (numNivel === 7 && typeof iniciarNivel7 === 'function') iniciarNivel7();
         });
     }
@@ -577,8 +593,12 @@
         if (typeof animacionIdNivel6 !== 'undefined') cancelAnimationFrame(animacionIdNivel6);
         if (typeof animacionIdNivel6_1 !== 'undefined') cancelAnimationFrame(animacionIdNivel6_1);
         if (typeof animacionIdNivel6_2 !== 'undefined') cancelAnimationFrame(animacionIdNivel6_2);
+        if (typeof animacionIdNivel6_3 !== 'undefined') cancelAnimationFrame(animacionIdNivel6_3);
+        if (typeof animacionIdNivel6_4 !== 'undefined') cancelAnimationFrame(animacionIdNivel6_4);
         if (typeof detenerMusicaNivel6_1 === 'function') detenerMusicaNivel6_1();
         if (typeof detenerMusicaNivel6_2 === 'function') detenerMusicaNivel6_2();
+        if (typeof detenerMusicaNivel6_3 === 'function') detenerMusicaNivel6_3();
+        if (typeof detenerMusicaNivel6_4 === 'function') detenerMusicaNivel6_4();
         if (typeof animacionIdNivel7 !== 'undefined') cancelAnimationFrame(animacionIdNivel7);
         estadoMarineP2.disparando = false;
         estadoMarineP2.escudoActivo = false;
@@ -3120,7 +3140,7 @@
             return ac.y < h + 40;
         });
 
-        charcosAcidoN5 = charcosAcidoN5.filter(ch => {
+       charcosAcidoN5 = charcosAcidoN5.filter(ch => {
             if (ahora >= ch.expiraEn) return false;
             const cxScreen = ch.x - camaraX_N5;
             ctx.fillStyle = 'rgba(163, 230, 53, 0.8)';
@@ -3221,7 +3241,7 @@
             }
         });
 
-       estadoMarineP2.balas = estadoMarineP2.balas.filter(b => {
+        estadoMarineP2.balas = estadoMarineP2.balas.filter(b => {
             b.x += b.vx;
             const bxScreen = b.x - camaraX_N5;
 
@@ -3230,8 +3250,7 @@
                 if (b.x >= en.x && b.x <= en.x + en.tam && b.y >= en.y && b.y <= en.y + en.tam) {
                     en.vida -= b.danio;
                     en.flashHasta = ahora + 75;
-        
-                if (en.vida <= 0) enemigosN5.splice(i, 1);
+                    if (en.vida <= 0) enemigosN5.splice(i, 1);
                     return false;
                 }
             }
@@ -3278,7 +3297,7 @@
         animacionIdNivel5 = requestAnimationFrame(bucleNivel5);
     }
 
-    // Ejecutar después de que carguen todos los archivos (nivel 6 y 7 incluidos)
+    // Ejecutar después de que carguen todos los archivos (nivel 6, 6.1, 6.2, 6.3, 6.4 y 7 incluidos)
     window.addEventListener('load', () => {
         inicializarUIParte2();
         const prevAbrirNivel = window.abrirNivel;
@@ -3291,4 +3310,3 @@
         };
     });
 </script>
-```[cite: 9]
